@@ -70,8 +70,8 @@ internal static class Program
                 case "-e": encrypt = true; break;
                 case "--overwrite":
                 case "-f": overwrite = true; break;
-            case "--no-backup":
-                noBackup = true; break;
+                case "--no-backup":
+                    noBackup = true; break;
                 case "--output-dir":
                 case "-o":
                     if (i + 1 < args.Length) outputDir = args[++i];
@@ -99,13 +99,16 @@ internal static class Program
         }
 
         if (batch)
-            return BatchProcess(inputPath, outputPath, outputDir, recursive, verbose, decrypt, encrypt, overwrite, noBackup);
+            return BatchProcess(inputPath, outputPath, outputDir, recursive, verbose, decrypt, encrypt, overwrite,
+                noBackup);
 
         if (decrypt)
-            return DecryptFile(inputPath, ResolveOutputPath(inputPath, outputPath, outputDir, overwrite, noBackup), verbose,
+            return DecryptFile(inputPath, ResolveOutputPath(inputPath, outputPath, outputDir, overwrite, noBackup),
+                verbose,
                 overwrite, noBackup);
         if (encrypt)
-            return EncryptFile(inputPath, ResolveOutputPath(inputPath, outputPath, outputDir, overwrite, noBackup), verbose,
+            return EncryptFile(inputPath, ResolveOutputPath(inputPath, outputPath, outputDir, overwrite, noBackup),
+                verbose,
                 overwrite, noBackup);
 
         PrintUsage();
@@ -169,7 +172,8 @@ internal static class Program
         return failed > 0 ? 1 : 0;
     }
 
-    private static string ResolveOutputPath(string inputPath, string? outputPath, string? outputDir, bool overwrite, bool noBackup)
+    private static string ResolveOutputPath(string inputPath, string? outputPath, string? outputDir, bool overwrite,
+        bool noBackup)
     {
         if (outputPath != null) return outputPath;
         if (outputDir != null)
@@ -177,12 +181,11 @@ internal static class Program
             var name = Path.GetFileName(inputPath);
             return Path.Combine(outputDir, name);
         }
+
         // Default: backup original, then overwrite
         if (!noBackup && !overwrite && File.Exists(inputPath + ".bak"))
-        {
             // Both input and backup exist, skip
             return inputPath + ".skip";
-        }
         return inputPath;
     }
 
@@ -290,60 +293,60 @@ internal static class Program
                 }
             }
 
-            // Fallback: legacy CCZ format - zlib stream at offset 16 after 16-byte CCZ header, ends with STc1 footer
-            // The decrypted data has: [16-byte CCZ header][zlib compressed data][4-byte STc1 footer]
+            // Fallback: legacy CCZ format - zlib stream at offset 16 after 16-byte CCZ header
+            // Try with STc1 footer first
             if (data.Length > 20)
             {
                 // Check for STc1 footer at the end
                 var footer = new byte[4];
                 Array.Copy(data, data.Length - 4, footer, 0, 4);
-                if (footer[0] == 0x53 && footer[1] == 0x54 && footer[2] == 0x63 && footer[3] == 0x31) // "STc1"
+                var hasStc1Footer =
+                    footer[0] == 0x53 && footer[1] == 0x54 && footer[2] == 0x63 && footer[3] == 0x31; // "STc1"
+
+                // zlib data is from offset 16 to (length - 4 - 16) = length - 20 (with footer)
+                // or length - 16 (without footer)
+                var zlibStart = 16;
+                var zlibLen = data.Length - zlibStart - (hasStc1Footer ? 4 : 0);
+
+                // Verify zlib header at offset 16
+                if (result[zlibStart] == 0x78 && (result[zlibStart + 1] == 0x01 || result[zlibStart + 1] == 0x9C ||
+                                                  result[zlibStart + 1] == 0xDA))
                 {
-                    if (verbose) Console.WriteLine("  Found STc1 footer, extracting zlib at offset 16");
+                    if (verbose)
+                        Console.WriteLine($"  Found zlib at offset 16, footer: {(hasStc1Footer ? "STc1" : "none")}");
+                    var zlibData = new byte[zlibLen];
+                    Array.Copy(result, zlibStart, zlibData, 0, zlibLen);
 
-                    // zlib data is from offset 16 to (length - 4 - 16) = length - 20
-                    var zlibStart = 16;
-                    var zlibLen = data.Length - zlibStart - 4;
+                    if (verbose)
+                        Console.WriteLine($"  zlib header: {zlibData[0]:X2} {zlibData[1]:X2}, len: {zlibData.Length}");
 
-                    // Verify zlib header at offset 16
-                    if (result[zlibStart] == 0x78 && (result[zlibStart + 1] == 0x01 || result[zlibStart + 1] == 0x9C ||
-                                                      result[zlibStart + 1] == 0xDA))
+                    try
                     {
-                        var zlibData = new byte[zlibLen];
-                        Array.Copy(result, zlibStart, zlibData, 0, zlibLen);
+                        var decompressed = ZlibDecompress(zlibData);
+                        if (verbose) Console.WriteLine($"  Decompressed: {decompressed.Length} bytes");
 
-                        if (verbose)
-                            Console.WriteLine(
-                                $"  zlib header: {zlibData[0]:X2} {zlibData[1]:X2}, len: {zlibData.Length}");
-
-                        try
-                        {
-                            var decompressed = ZlibDecompress(zlibData);
-                            if (verbose) Console.WriteLine($"  Decompressed: {decompressed.Length} bytes");
-
-                            // Check if decompressed data is PVR
-                            if (decompressed.Length >= 8)
-                                try
-                                {
-                                    var pngData = ConvertPvrToPng(decompressed);
-                                    var outDir = Path.GetDirectoryName(outputPath);
-                                    if (!string.IsNullOrEmpty(outDir) && !Directory.Exists(outDir))
-                                        Directory.CreateDirectory(outDir);
-                                    File.WriteAllBytes(outputPath, pngData);
-                                    Console.WriteLine(verbose
-                                        ? $"  -> {outputPath} ({pngData.Length} bytes) [legacy CCZ]"
-                                        : $"Decrypted: {inputPath} -> {outputPath}");
-                                    return 0;
-                                }
-                                catch (Exception ex)
-                                {
-                                    if (verbose) Console.WriteLine($"  PVR decode failed: {ex.Message}");
-                                }
-                        }
-                        catch (Exception ex)
-                        {
-                            if (verbose) Console.WriteLine($"  zlib decompress failed: {ex.Message}");
-                        }
+                        // Check if decompressed data is PVR
+                        if (decompressed.Length >= 8)
+                            try
+                            {
+                                var pngData = ConvertPvrToPng(decompressed);
+                                var outDir = Path.GetDirectoryName(outputPath);
+                                if (!string.IsNullOrEmpty(outDir) && !Directory.Exists(outDir))
+                                    Directory.CreateDirectory(outDir);
+                                File.WriteAllBytes(outputPath, pngData);
+                                Console.WriteLine(verbose
+                                    ? $"  -> {outputPath} ({pngData.Length} bytes) [legacy CCZ]"
+                                    : $"Decrypted: {inputPath} -> {outputPath}");
+                                return 0;
+                            }
+                            catch (Exception ex)
+                            {
+                                if (verbose) Console.WriteLine($"  PVR decode failed: {ex.Message}");
+                            }
+                    }
+                    catch (Exception ex)
+                    {
+                        if (verbose) Console.WriteLine($"  zlib decompress failed: {ex.Message}");
                     }
                 }
             }
