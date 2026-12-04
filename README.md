@@ -1,6 +1,7 @@
 # Calypso
 
-A C# console application for decrypting Echocalypse: The Scarlet Covenant Spine texture files and converting them to editable PNG images and vice versa.
+A C# console application for decrypting Echocalypse: The Scarlet Covenant Spine texture files and converting them to
+editable PNG images and vice versa.
 
 ## Requirements
 
@@ -8,55 +9,71 @@ A C# console application for decrypting Echocalypse: The Scarlet Covenant Spine 
 
 ## Usage
 
-### Encrypted PNG → Editable PNG
+### Decrypt UF PNG → Editable PNG
+
 ```bash
-Calypso 210005.png --to-png
-# Output: 210005.png (editable PNG)
+Calypso file.png --decrypt
+# Output: file.png (editable PNG)
 ```
 
-### Single File Decryption (UF → CCZ/PNG)
+### Encrypt PNG → UF-encrypted PNG
+
 ```bash
-Calypso 210005.png
-# Output: 210005_decrypted.png (CCZ or PNG depending on content)
+Calypso file.png --encrypt
+# Output: file.png (UF-encrypted with zlib+PNG)
 ```
 
-### CCZ Decompression (CCZ → PVR)
+### Overwrite Original File
+
 ```bash
-Calypso 210005_decrypted.png --decompress
-# Output: 210005_decrypted.pvr
+# Decrypt and overwrite
+Calypso file.png --decrypt --overwrite
+
+# Encrypt and overwrite
+Calypso file.png --encrypt --overwrite
+```
+
+### Custom Output Directory
+
+```bash
+# Decrypt to specific directory
+Calypso dir/ --batch --decrypt --output-dir ./output
+
+# Encrypt to specific directory
+Calypso textures/ --batch --encrypt --output-dir ./encrypted
 ```
 
 ### Batch Processing (Entire Directory)
+
 ```bash
 # Process all .png files in directory recursively
-Calypso knight_spine --batch -r --to-png
+Calypso dir/ --batch --decrypt -r
 
 # With verbose output
-Calypso knight_spine --batch -r -v --to-png
-
-# Keep intermediate files (.decrypted.png and .pvr)
-Calypso knight_spine --batch -r --to-png --keep-intermediate
+Calypso dir/ --batch --encrypt -r -v
 ```
 
 ### Command Line Options
 
-| Option                | Short | Description                                         |
-|-----------------------|-------|-----------------------------------------------------|
-| `--batch`             | `-b`  | Batch process multiple files                        |
-| `--recursive`         | `-r`  | Recurse into subdirectories (with --batch)          |
-| `--verbose`           | `-v`  | Verbose output                                      |
-| `--decompress`        | `-d`  | Decompress CCZ file to PVR                          |
-| `--to-png`            |       | Decrypt UF → Decompress CCZ → Convert to PNG        |
-| `--keep-intermediate` |       | Keep intermediate `.decrypted.png` and `.pvr` files |
-| `--force-png`         |       | Force PNG header output during decryption           |
-| `--force-ccz`         |       | Force CCZ header output during decryption           |
-| `--help`              | `-h`  | Show help message                                   |
+| Option         | Short | Description                                          |
+|----------------|-------|------------------------------------------------------|
+| `--batch`      | `-b`  | Batch process multiple files                         |
+| `--recursive`  | `-r`  | Recurse into subdirectories (with --batch)           |
+| `--verbose`    | `-v`  | Verbose output                                       |
+| `--decrypt`    | `-d`  | Decrypt UF/CCZ file to editable PNG                  |
+| `--encrypt`    | `-e`  | Encrypt PNG to UF-encrypted PNG                      |
+| `--overwrite`  | `-f`  | Force overwrite (default: backup then overwrite)     |
+| `--no-backup`  |       | Don't create .bak file when overwriting              |
+| `--output-dir` | `-o`  | Output directory (with --batch)                      |
+| `--help`       | `-h`  | Show help message                                    |
 
-## Output
+## Default Behavior
 
-- **Decrypted files**: Saved with `_decrypted` suffix (e.g., `texture_decrypted.png`)
-- **PVR files**: Saved with `.pvr` extension (when using `--decompress` or `--keep-intermediate`)
-- **Final PNG**: Standard RGBA PNG, fully editable in any image editor
+- **Default (no flags)**: Creates `.bak` backup, then overwrites input file
+- **With `--overwrite`**: Overwrites without creating backup, forces replacement
+- **With `--no-backup`**: Overwrites without creating `.bak` backup
+- **With `--output-dir`**: Outputs to specified directory (no backup needed)
+- **If backup exists**: Skips (use `--overwrite` to force)
 
 ## License
 
@@ -65,5 +82,6 @@ Full license text: [LICENSE](LICENSE) or <https://www.gnu.org/licenses/gpl-3.0.t
 
 ## Credits
 
-- **[TextureCompressor](https://github.com/YingFengTingYu/TextureCompressor)** by [YingFengTingYu](https://github.com/YingFengTingYu) — PVR decoding and PNG encoding (MIT License)
-- **live2dhub.com Community** — Discussion and analysis at [topic/2984](https://live2dhub.com/t/topic/2984)
+- **[TextureCompressor](https://github.com/YingFengTingYu/TextureCompressor)**
+  by [YingFengTingYu](https://github.com/YingFengTingYu) — PVR decoding and PNG encoding (MIT License)
+- **Echocalypse research** — live2dhub.com Community [topic/2984](https://live2dhub.com/t/topic/2984)
