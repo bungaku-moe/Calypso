@@ -229,8 +229,8 @@ internal static class Program
             return 2;
         }
 
-        // Create backup before overwriting (default behavior, unless --no-backup or --overwrite)
-        if (!noBackup && !overwrite && outputPath == inputPath && !File.Exists(inputPath + ".bak"))
+        // Create backup before overwriting (default behavior, unless --no-backup)
+        if (!noBackup && outputPath == inputPath && !File.Exists(inputPath + ".bak"))
         {
             File.Copy(inputPath, inputPath + ".bak", true);
             if (verbose) Console.WriteLine($"  Created backup: {inputPath}.bak");
@@ -287,9 +287,8 @@ internal static class Program
                 }
                 catch (Exception ex)
                 {
-                    Console.Error.WriteLine($"Failed to decrypt: {inputPath}. {ex.Message}");
-                    if (verbose) Console.Error.WriteLine(ex.StackTrace);
-                    return 1;
+                    if (verbose)
+                        Console.Error.WriteLine(ex.StackTrace);
                 }
             }
 
@@ -429,9 +428,8 @@ internal static class Program
                 }
                 catch (Exception ex)
                 {
-                    Console.Error.WriteLine($"Failed to decrypt: {inputPath}. {ex.Message}");
-                    if (verbose) Console.Error.WriteLine(ex.StackTrace);
-                    return 1;
+                    if (verbose)
+                        Console.Error.WriteLine(ex.StackTrace);
                 }
             }
 
@@ -462,8 +460,8 @@ internal static class Program
             return 2;
         }
 
-        // Create backup before overwriting (default behavior, unless --no-backup or --overwrite)
-        if (!noBackup && !overwrite && outputPath == inputPath && !File.Exists(inputPath + ".bak"))
+        // Create backup before overwriting (default behavior, unless --no-backup)
+        if (!noBackup && outputPath == inputPath && !File.Exists(inputPath + ".bak"))
         {
             File.Copy(inputPath, inputPath + ".bak", true);
             if (verbose) Console.WriteLine($"  Created backup: {inputPath}.bak");

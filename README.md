@@ -67,13 +67,20 @@ Calypso dir/ --batch --encrypt -r -v
 | `--output-dir` | `-o`  | Output directory (with --batch)                      |
 | `--help`       | `-h`  | Show help message                                    |
 
-## Default Behavior
+## Additional Tools
 
-- **Default (no flags)**: Creates `.bak` backup, then overwrites input file
-- **With `--overwrite`**: Overwrites without creating backup, forces replacement
-- **With `--no-backup`**: Overwrites without creating `.bak` backup
-- **With `--output-dir`**: Outputs to specified directory (no backup needed)
-- **If backup exists**: Skips (use `--overwrite` to force)
+### [VGMToolbox](https://sourceforge.net/projects/vgmtoolbox/)
+
+- Convert unencrypted `.usm` file to playable media:  
+  VGMToolbox → Misc. Tools → Stream Tools → Video Demultiplexer → Format: USM (CRI Movie 2)
+
+### [vgmstream](https://github.com/vgmstream/vgmstream)
+
+- Convert unencrypted `.wem` file to playable audio:
+  
+  ```bash
+  vgmstream-cli -o output.wav input.wem
+  ```
 
 ## License
 
