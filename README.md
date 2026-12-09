@@ -1,5 +1,9 @@
 # Calypso
 
+> [!IMPORTANT]
+> Due to the nature of ETC2 compression used by the game, the decryption result will lost a lot of data.
+> You may use this tool to try recover the pixels data on the RAW game files: https://github.com/oedon81/Echocalypse-Texture-Cleaner
+
 A C# console application for decrypting Echocalypse: The Scarlet Covenant Spine texture files and converting them to
 editable PNG images and vice versa.
 
